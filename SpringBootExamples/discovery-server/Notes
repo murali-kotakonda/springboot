@@ -1,0 +1,155 @@
+What is the purpose of a Spring Boot Discovery Service?
+
+In a Microservices architecture, a Discovery Service acts as a registry where all microservices register themselves when they start.
+
+Commonly used:
+
+Netflix Eureka Server
+Spring Cloud Discovery Client
+Without Discovery Service
+Order Service ---> http://localhost:8081
+Payment Service ---> http://localhost:8082
+User Service ---> http://localhost:8083
+
+
+If a service port or host changes, you must update all consumers.
+
+With Discovery Service
+                Eureka Server
+                      |
+      --------------------------------
+      |              |               |
+ User Service   Order Service   Payment Service
+
+
+Services register themselves:
+
+USER-SERVICE
+ORDER-SERVICE
+PAYMENT-SERVICE
+
+
+Now Order Service can call:
+
+http://USER-SERVICE/api/users/1
+
+
+instead of:
+
+http://localhost:8081/api/users/1
+
+Benefits
+
+✅ Dynamic service registration
+ ✅ Load balancing between multiple instances
+ ✅ No hardcoded URLs
+ ✅ Easier scaling in cloud environments
+ ✅ Improved fault tolerance
+
+Changes Required in Discovery Service (Eureka Server)
+1. Add Dependency
+<dependency>
+    <groupId>org.springframework.cloud</groupId>
+    <artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
+</dependency>
+
+2. Enable Eureka Server
+@SpringBootApplication
+@EnableEurekaServer
+public class DiscoveryServiceApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(DiscoveryServiceApplication.class, args);
+    }
+}
+
+3. Configure application.yml
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+
+4. Start Discovery Service
+
+Open:
+
+http://localhost:8761
+
+Changes Required in Each Microservice
+1. Add Eureka Client Dependency
+<dependency>
+    <groupId>org.springframework.cloud</groupId>
+    <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+</dependency>
+
+2. Configure application.yml
+spring:
+  application:
+    name: order-service
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+
+Similarly:
+
+spring:
+  application:
+    name: user-service
+
+spring:
+  application:
+    name: payment-service
+
+3. Enable Discovery Client (Optional in latest Spring Cloud)
+@SpringBootApplication
+@EnableDiscoveryClient
+public class OrderServiceApplication {
+}
+
+4. Use Service Name Instead of URL
+Before
+RestTemplate restTemplate = new RestTemplate();
+
+String response =
+    restTemplate.getForObject(
+        "http://localhost:8081/users/1",
+        String.class);
+
+After
+String response =
+    restTemplate.getForObject(
+        "http://USER-SERVICE/users/1",
+        String.class);
+
+5. Load Balanced RestTemplate
+@Configuration
+public class Config {
+
+    @Bean
+    @LoadBalanced
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
+}
+
+Sample Flow
+Start Eureka Server (8761)
+Start User Service
+User Service registers as USER-SERVICE
+Start Order Service
+Order Service registers as ORDER-SERVICE
+Order Service calls http://USER-SERVICE/users/1
+Eureka provides actual instance details
+Request is routed successfully
+Interview One-Liner
+
+Eureka Discovery Server is a service registry that allows microservices to dynamically register and discover each other, eliminating hardcoded service URLs and enabling load balancing and scalability.
