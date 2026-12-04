@@ -6,13 +6,18 @@ import com.opensymphony.xwork2.ActionSupport;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 @Component
 @Scope("prototype")
 public class ShowApplicationAction extends ActionSupport {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ShowApplicationAction.class);
 
     @Autowired
     private LoanService loanService;
@@ -35,13 +40,22 @@ public class ShowApplicationAction extends ActionSupport {
         if (id == null) {
             return "notFound";
         }
-        Optional<LoanApplication> found = loanService.findById(id);
-        if (!found.isPresent()) {
-            return "notFound";
+        try {
+            Optional<LoanApplication> found = loanService.findById(id);
+            if (!found.isPresent()) {
+                return "notFound";
+            }
+            application = found.get();
+            repayments = loanService.monthlyRepayments(application);
+            return SUCCESS;
+        } catch (DataAccessException e) {
+            LOG.error("Database error while loading application {}", id, e);
+            addActionError("We could not load this application because of a database problem. Please try again later.");
+        } catch (RuntimeException e) {
+            LOG.error("Unexpected error while loading application {}", id, e);
+            addActionError("This application could not be displayed. Its stored details may be invalid.");
         }
-        application = found.get();
-        repayments = loanService.monthlyRepayments(application);
-        return SUCCESS;
+        return ERROR;
     }
 
     public String getFormattedAmount() {
