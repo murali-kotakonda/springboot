@@ -42,11 +42,17 @@ public class LoanService {
     }
 
     public double totalRepayment(LoanApplication a) {
-        long c = (long) (a.amount * 100);
-        double t = 0;
-        for (Long i : calculator.monthlyRepayments(c, a.termMonths)) {
-            t = t + i / 100.0;
+        if (a.termMonths == null || a.termMonths < 1) {
+            throw new IllegalArgumentException("Term must be at least 1 month");
         }
-        return t;
+        if (a.amount < 0 || Double.isNaN(a.amount)) {
+            throw new IllegalArgumentException("Amount must not be negative");
+        }
+        long c = Math.round(a.amount * 100);
+        long total = 0;
+        for (Long i : calculator.monthlyRepayments(c, a.termMonths)) {
+            total += i;
+        }
+        return total / 100.0;
     }
 }
