@@ -2,79 +2,54 @@ package com.interview.loandesk.action;
 
 import com.interview.eventlogging.EventLogger;
 import com.interview.loandesk.domain.LoanApplication;
-import com.interview.loandesk.risk.RiskServiceClient;
-import com.interview.loandesk.risk.RiskServiceException;
+import com.interview.loandesk.risk.RiskAssessment;
+import com.interview.loandesk.risk.RiskAssessmentService;
 import com.interview.loandesk.service.LoanService;
-import com.opensymphony.xwork2.ActionSupport;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.apache.struts2.ActionSupport;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+/** Shows the rate and risk score that risk-service returns for one application. */
 @Component
 @Scope("prototype")
 public class RiskCheckAction extends ActionSupport {
 
-    @Autowired
-    private LoanService loanService;
+    private static final long serialVersionUID = 1L;
+    /** Result name mapped to an HTTP 404 in struts.xml. */
+    private static final String NOT_FOUND = "notFound";
 
-    @Autowired
-    private RiskServiceClient riskServiceClient;
-
-    @Autowired
-    private EventLogger eventLogger;
+    private final transient LoanService loanService;
+    private final transient EventLogger eventLogger;
+    private final transient RiskAssessmentService riskAssessmentService;
 
     private Long id;
-    private LoanApplication application;
-    private String formattedAmount;
-    private BigDecimal annualRatePercent;
-    private Integer riskScore;
-    private String rateError;
-    private String riskError;
+    private transient LoanApplication application;
+    private transient RiskAssessment assessment;
+
+    public RiskCheckAction(LoanService loanService, RiskAssessmentService riskAssessmentService,
+            EventLogger eventLogger) {
+        this.eventLogger = eventLogger;
+        this.loanService = loanService;
+        this.riskAssessmentService = riskAssessmentService;
+    }
 
     @Override
     public String execute() {
-        if (id == null) {
-            return "notFound";
-        }
-        Optional<LoanApplication> found = loanService.findById(id);
-        if (!found.isPresent()) {
-            return "notFound";
-        }
-        application = found.get();
-        BigDecimal amount = BigDecimal.valueOf(application.getAmount()).setScale(2, RoundingMode.HALF_UP);
-        formattedAmount = amount.toPlainString();
-
-        // The two calls are independent: show whatever the provider managed to return.
         try {
-            annualRatePercent = riskServiceClient.getAnnualRatePercent(application.getTermMonths())
-                    .setScale(2, RoundingMode.HALF_UP);
-        } catch (RiskServiceException e) {
-            rateError = e.getMessage();
+            Optional<LoanApplication> found = loanService.findById(id);
+            if (!found.isPresent()) {
+                return NOT_FOUND;
+            }
+            application = found.get();
+            assessment = riskAssessmentService.assess(application);
+            return SUCCESS;
         } catch (RuntimeException e) {
-            logError("Unexpected error getting rate", e);
-            rateError = "The rate could not be retrieved.";
+            eventLogger.error("Risk check could not be completed", ActionLogFields.of(id, e));
+            addActionError("The risk check could not be completed right now. Please try again later.");
+            return ERROR;
         }
-        try {
-            riskScore = riskServiceClient.requestRiskScore(application.getId(), amount);
-        } catch (RiskServiceException e) {
-            riskError = e.getMessage();
-        } catch (RuntimeException e) {
-            logError("Unexpected error requesting risk check", e);
-            riskError = "The risk check could not be completed.";
-        }
-        return SUCCESS;
-    }
-
-    private void logError(String message, RuntimeException e) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("applicationId", id);
-        fields.put("failure", e.toString());
-        eventLogger.error(message, fields);
     }
 
     public Long getId() {
@@ -90,22 +65,24 @@ public class RiskCheckAction extends ActionSupport {
     }
 
     public String getFormattedAmount() {
-        return formattedAmount;
+        return application.getAmount().toPlainString();
     }
 
-    public BigDecimal getAnnualRatePercent() {
-        return annualRatePercent;
-    }
-
-    public Integer getRiskScore() {
-        return riskScore;
+    /** Rate as plain text with two decimals, for example 9.50, or null when it could not be retrieved. */
+    public String getAnnualRatePercent() {
+        BigDecimal rate = assessment.getAnnualRatePercent();
+        return rate == null ? null : rate.toPlainString();
     }
 
     public String getRateError() {
-        return rateError;
+        return assessment.getRateError();
+    }
+
+    public Integer getRiskScore() {
+        return assessment.getRiskScore();
     }
 
     public String getRiskError() {
-        return riskError;
+        return assessment.getRiskError();
     }
 }
