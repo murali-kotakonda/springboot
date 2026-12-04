@@ -12,6 +12,11 @@
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/menu.jsp"/>
+<s:if test="created">
+    <div style="background:#e6f4ea; border:1px solid #2e7d32; color:#1b5e20; padding:0.6rem 1rem; margin-bottom:1rem;">
+        Application created successfully.
+    </div>
+</s:if>
 <h1>Application <s:property value="application.id"/></h1>
 <table>
     <tr><th>Applicant</th><td><s:property value="application.applicantName"/></td></tr>

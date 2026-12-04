@@ -20,6 +20,15 @@ public class ShowApplicationAction extends ActionSupport {
     private Long id;
     private LoanApplication application;
     private List<String> repayments;
+    private boolean created;
+
+    public boolean isCreated() {
+        return created;
+    }
+
+    public void setCreated(boolean created) {
+        this.created = created;
+    }
 
     @Override
     public String execute() {
