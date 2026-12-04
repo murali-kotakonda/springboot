@@ -8,6 +8,7 @@
         body { font-family: sans-serif; margin: 2rem; }
         ul.errorMessage { display: inline; margin: 0 0 0 0.5rem; padding: 0; }
         ul.errorMessage li { display: inline; list-style: none; color: #b00020; }
+        .alert-error { background: #fdecea; border: 1px solid #b00020; color: #7a0014; padding: 0.6rem 1rem; margin-bottom: 1rem; }
         table.form th { text-align: left; padding: 0.5rem 1rem 0.5rem 0; white-space: nowrap; font-weight: normal; }
         table.form td { padding: 0.5rem 0; }
         table.form input[type=text], table.form input[type=number] { width: 18rem; padding: 0.3rem; }
@@ -16,6 +17,11 @@
 <body>
 <jsp:include page="/WEB-INF/views/menu.jsp"/>
 <h1>New application</h1>
+<s:if test="hasActionErrors()">
+    <div class="alert-error" role="alert">
+        <s:iterator value="actionErrors"><div><s:property/></div></s:iterator>
+    </div>
+</s:if>
 <s:form action="saveApplication" method="post" theme="simple">
     <table class="form">
         <tr>
