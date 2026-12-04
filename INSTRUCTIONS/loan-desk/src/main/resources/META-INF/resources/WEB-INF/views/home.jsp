@@ -1,0 +1,53 @@
+<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page import="java.util.List" %>
+<%@ page import="com.interview.loandesk.domain.LoanApplication" %>
+<%@ page import="com.interview.loandesk.action.HomeAction" %>
+<%@ page import="com.opensymphony.xwork2.ActionContext" %>
+<%@ page import="org.springframework.web.util.HtmlUtils" %>
+<%@ taglib prefix="s" uri="/struts-tags" %>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Loan Desk</title>
+    <style>
+        body { font-family: sans-serif; margin: 2rem; }
+        table { border-collapse: collapse; }
+        td, th { border: 1px solid #999; padding: 0.4rem 0.8rem; text-align: left; }
+    </style>
+</head>
+<body>
+<h1>Loan applications</h1>
+<s:form action="home" method="get" theme="simple">
+    <s:textfield name="search"/>
+    <s:submit value="Search"/>
+</s:form>
+<p>Results for: <s:property value="search"/></p>
+<table>
+    <tr>
+        <th>Id</th>
+        <th>Applicant</th>
+        <th>Amount</th>
+        <th>Months</th>
+        <th>Status</th>
+        <th>Total repayment</th>
+    </tr>
+    <%
+        HomeAction home = (HomeAction) ActionContext.getContext().getActionInvocation().getAction();
+        List<LoanApplication> rows = home.getApplications();
+        for (LoanApplication row : rows) {
+    %>
+    <tr>
+        <td><%= row.getId() %></td>
+        <td><%= HtmlUtils.htmlEscape(row.getApplicantName()) %></td>
+        <td><%= row.getAmount() %></td>
+        <td><%= row.getTermMonths() %></td>
+        <td><%= HtmlUtils.htmlEscape(row.getStatus()) %></td>
+        <td><%= home.getTotalRepayment(row) %></td>
+    </tr>
+    <%
+        }
+    %>
+</table>
+<p>New applications: <s:property value="newCount"/></p>
+</body>
+</html>

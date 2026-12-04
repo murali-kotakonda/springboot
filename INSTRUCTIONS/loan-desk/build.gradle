@@ -1,0 +1,46 @@
+plugins {
+    id 'java'
+    id 'war'
+    id 'org.springframework.boot' version '2.5.15'
+}
+
+group = 'com.interview'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:2.5.15')
+    implementation 'com.interview:event-logging:1.0.0'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.apache.tomcat.embed:tomcat-embed-jasper'
+    implementation 'org.apache.commons:commons-lang3:3.17.0'
+    implementation 'org.apache.struts:struts2-core:6.7.0'
+    implementation('org.apache.struts:struts2-spring-plugin:6.7.0') {
+        exclude group: 'org.springframework'
+    }
+    runtimeOnly 'jakarta.xml.bind:jakarta.xml.bind-api'
+    runtimeOnly 'com.h2database:h2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+bootWar {
+    from 'src/main/resources/META-INF/resources'
+}
