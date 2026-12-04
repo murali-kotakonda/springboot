@@ -1,98 +1,111 @@
 package com.interview.loandesk.action;
 
-import com.interview.loandesk.domain.LoanApplication;
+import com.interview.eventlogging.EventLogger;
+import com.interview.loandesk.service.LoanApplicationRequest;
 import com.interview.loandesk.service.LoanService;
-import com.opensymphony.xwork2.ActionSupport;
+import com.interview.loandesk.service.LoanValidationException;
 import java.math.BigDecimal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataAccessException;
+import java.util.Map;
+import org.apache.struts2.ActionSupport;
 import org.springframework.context.annotation.Scope;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
+/**
+ * Shows the new-application form and saves it. The action only parses the form text; the business
+ * rules live in {@link LoanService#validate(LoanApplicationRequest)}.
+ */
 @Component
 @Scope("prototype")
 public class NewApplicationAction extends ActionSupport {
 
-    private static final Logger LOG = LoggerFactory.getLogger(NewApplicationAction.class);
+    private static final long serialVersionUID = 1L;
 
-    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
-
-    @Autowired
-    private LoanService loanService;
+    private final transient LoanService loanService;
+    private final transient EventLogger eventLogger;
 
     private String applicantName;
     private String amount;
     private String termMonths;
     private Long savedId;
 
-    private BigDecimal parsedAmount;
-    private int parsedTerm;
+    private transient LoanApplicationRequest applicationRequest;
 
-    private boolean submitted() {
-        return applicantName != null || amount != null || termMonths != null;
+    public NewApplicationAction(LoanService loanService, EventLogger eventLogger) {
+        this.eventLogger = eventLogger;
+        this.loanService = loanService;
     }
 
     @Override
     public void validate() {
-        if (!submitted()) {
+        if (!isSubmitted()) {
             return;
         }
-        String name = applicantName == null ? "" : applicantName.trim();
-        if (name.isEmpty()) {
-            addFieldError("applicantName", "Applicant name is required");
-        } else if (name.length() > 100) {
-            addFieldError("applicantName", "Applicant name must be at most 100 characters");
-        }
-
-        try {
-            BigDecimal value = new BigDecimal(amount == null ? "" : amount.trim());
-            if (value.signum() <= 0) {
-                addFieldError("amount", "Amount must be greater than zero");
-            } else if (value.stripTrailingZeros().scale() > 2) {
-                addFieldError("amount", "Amount can have at most 2 decimal places");
-            } else if (value.compareTo(MAX_AMOUNT) > 0) {
-                addFieldError("amount", "Amount is too large");
-            } else {
-                parsedAmount = value;
-            }
-        } catch (NumberFormatException e) {
-            addFieldError("amount", "Amount must be a number");
-        }
-
-        try {
-            int value = Integer.parseInt(termMonths == null ? "" : termMonths.trim());
-            if (value < 1 || value > 72) {
-                addFieldError("termMonths", "Term must be between 1 and 72 months");
-            } else {
-                parsedTerm = value;
-            }
-        } catch (NumberFormatException e) {
-            addFieldError("termMonths", "Term must be a whole number of months");
-        }
+        BigDecimal parsedAmount = parseAmount();
+        Integer parsedTerm = parseTerm();
+        applicationRequest = new LoanApplicationRequest(applicantName, parsedAmount, parsedTerm);
+        addFieldErrors(loanService.validate(applicationRequest));
     }
 
     @Override
     public String execute() {
-        if (!submitted()) {
+        if (!isSubmitted()) {
             return INPUT;
         }
         try {
-            LoanApplication saved = loanService.apply(applicantName.trim(), parsedAmount, parsedTerm);
-            savedId = saved.getId();
+            savedId = loanService.apply(applicationRequest).getId();
             return SUCCESS;
-        } catch (IllegalArgumentException e) {
-            addActionError(e.getMessage());
+        } catch (LoanValidationException e) {
+            addFieldErrors(e.getFieldErrors());
         } catch (DataAccessException e) {
-            LOG.error("Database error while saving loan application", e);
+            eventLogger.error("Database error while saving loan application", ActionLogFields.of(null, e));
             addActionError("We could not save the application because of a database problem. "
                     + "Please try again in a few minutes.");
         } catch (RuntimeException e) {
-            LOG.error("Unexpected error while saving loan application", e);
+            eventLogger.error("Unexpected error while saving loan application", ActionLogFields.of(null, e));
             addActionError("Something went wrong while saving the application. Please try again.");
         }
         return INPUT;
+    }
+
+    /** Opening the form sends no parameters; a submit always sends all three fields. */
+    private boolean isSubmitted() {
+        return applicantName != null || amount != null || termMonths != null;
+    }
+
+    private BigDecimal parseAmount() {
+        String text = amount == null ? "" : amount.trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            addFieldError(LoanApplicationRequest.FIELD_AMOUNT, "Amount must be a number");
+            return null;
+        }
+    }
+
+    private Integer parseTerm() {
+        String text = termMonths == null ? "" : termMonths.trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text);
+        } catch (NumberFormatException e) {
+            addFieldError(LoanApplicationRequest.FIELD_TERM_MONTHS, "Term must be a whole number of months");
+            return null;
+        }
+    }
+
+    /** Adds rule errors, keeping any parse error already shown for the same field. */
+    private void addFieldErrors(Map<String, String> errors) {
+        errors.forEach((field, message) -> {
+            if (!getFieldErrors().containsKey(field)) {
+                addFieldError(field, message);
+            }
+        });
     }
 
     public String getApplicantName() {
