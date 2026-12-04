@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id 'war'
-    id 'org.springframework.boot' version '2.5.15'
+    id 'org.springframework.boot' version '2.7.18'
 }
 
 group = 'com.interview'
@@ -22,7 +22,7 @@ repositories {
 }
 
 dependencies {
-    implementation platform('org.springframework.boot:spring-boot-dependencies:2.5.15')
+    implementation platform('org.springframework.boot:spring-boot-dependencies:2.7.18')
     implementation 'com.interview:event-logging:1.0.0'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
