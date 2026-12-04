@@ -5,5 +5,5 @@
 </style>
 <nav class="menu">
     <a href="home.action">List Applications</a>
-    <a href="apply.action">New Application</a>
+    <a href="saveApplication.action">New Application</a>
 </nav>
