@@ -11,6 +11,6 @@ spring:
     hibernate:
       ddl-auto: none
 event-logging:
-  prefix: LOANS
+  prefix: LOAN-DESK
   masked-fields:
     - applicantName
