@@ -18,6 +18,5 @@ risk-service:
   base-url: http://localhost:8090
   connect-timeout-ms: 1000
   read-timeout-ms: 2000
-  retry:
-    max-attempts: 3
-    initial-backoff-ms: 200
+  max-attempts: 3
+  retry-delay-ms: 200
