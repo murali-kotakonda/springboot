@@ -31,6 +31,7 @@
 
         <action name="application" class="showApplicationAction">
             <result name="success">/WEB-INF/views/application.jsp</result>
+            <result name="input">/WEB-INF/views/error.jsp</result>
             <result name="notFound" type="httpheader">
                 <param name="status">404</param>
             </result>
