@@ -14,6 +14,7 @@
         <module>inventory-service</module>
         <module>order-service</module>
         <module>discovery-server</module>
+        <module>productWeb</module>
     </modules>
 
     <parent>
