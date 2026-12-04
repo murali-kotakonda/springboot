@@ -16,6 +16,7 @@
     </style>
 </head>
 <body>
+<jsp:include page="/WEB-INF/views/menu.jsp"/>
 <h1>Loan applications</h1>
 <s:form action="home" method="get" theme="simple">
     <s:textfield name="search"/>
