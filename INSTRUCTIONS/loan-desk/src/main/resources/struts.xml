@@ -17,6 +17,7 @@
             <result name="success" type="redirectAction">
                 <param name="actionName">application</param>
                 <param name="id">${savedId}</param>
+                <param name="created">true</param>
             </result>
         </action>
 
