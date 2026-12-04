@@ -8,31 +8,47 @@
         body { font-family: sans-serif; margin: 2rem; }
         ul.errorMessage { display: inline; margin: 0 0 0 0.5rem; padding: 0; }
         ul.errorMessage li { display: inline; list-style: none; color: #b00020; }
-        p { margin: 1rem 0; }
+        table.form th { text-align: left; padding: 0.5rem 1rem 0.5rem 0; white-space: nowrap; font-weight: normal; }
+        table.form td { padding: 0.5rem 0; }
+        table.form input[type=text], table.form input[type=number] { width: 18rem; padding: 0.3rem; }
     </style>
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/menu.jsp"/>
 <h1>New application</h1>
 <s:form action="saveApplication" method="post" theme="simple">
-    <p>
-        <label>Applicant name <s:textfield name="applicantName" maxlength="100" required="true"/></label>
-        <s:fielderror fieldName="applicantName"/>
-    </p>
-    <p>
-        <label>Amount <s:textfield name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" required="true"/></label>
-        <s:fielderror fieldName="amount"/>
-    </p>
-    <p>
-        <label>Term in months (1 to 72) <s:textfield name="termMonths" type="number" min="1" max="72" step="1" required="true"/></label>
-        <s:fielderror fieldName="termMonths"/>
-    </p>
-    <s:submit value="Apply"/>
+    <table class="form">
+        <tr>
+            <th><label for="applicantName">Applicant name</label></th>
+            <td>
+                <s:textfield id="applicantName" name="applicantName" maxlength="100" required="true"/>
+                <s:fielderror fieldName="applicantName"/>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="amount">Amount</label></th>
+            <td>
+                <s:textfield id="amount" name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" required="true"/>
+                <s:fielderror fieldName="amount"/>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="termMonths">Term in months (1 to 72)</label></th>
+            <td>
+                <s:textfield id="termMonths" name="termMonths" type="number" min="1" max="72" step="1" required="true"/>
+                <s:fielderror fieldName="termMonths"/>
+            </td>
+        </tr>
+        <tr>
+            <th></th>
+            <td><s:submit value="Apply"/></td>
+        </tr>
+    </table>
 </s:form>
 <script>
     (function () {
-        var term = document.getElementById('apply_termMonths') || document.getElementsByName('termMonths')[0];
-        var amount = document.getElementById('apply_amount') || document.getElementsByName('amount')[0];
+        var term = document.getElementsByName('termMonths')[0];
+        var amount = document.getElementsByName('amount')[0];
         function check() {
             var t = Number(term.value);
             term.setCustomValidity(term.value === '' || !Number.isInteger(t) || t < 1 || t > 72
