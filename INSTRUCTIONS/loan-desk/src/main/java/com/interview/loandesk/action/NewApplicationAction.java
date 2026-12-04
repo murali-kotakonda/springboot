@@ -4,13 +4,18 @@ import com.interview.loandesk.domain.LoanApplication;
 import com.interview.loandesk.service.LoanService;
 import com.opensymphony.xwork2.ActionSupport;
 import java.math.BigDecimal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 @Component
 @Scope("prototype")
 public class NewApplicationAction extends ActionSupport {
+
+    private static final Logger LOG = LoggerFactory.getLogger(NewApplicationAction.class);
 
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
 
@@ -73,9 +78,21 @@ public class NewApplicationAction extends ActionSupport {
         if (!submitted()) {
             return INPUT;
         }
-        LoanApplication saved = loanService.apply(applicantName.trim(), parsedAmount, parsedTerm);
-        savedId = saved.getId();
-        return SUCCESS;
+        try {
+            LoanApplication saved = loanService.apply(applicantName.trim(), parsedAmount, parsedTerm);
+            savedId = saved.getId();
+            return SUCCESS;
+        } catch (IllegalArgumentException e) {
+            addActionError(e.getMessage());
+        } catch (DataAccessException e) {
+            LOG.error("Database error while saving loan application", e);
+            addActionError("We could not save the application because of a database problem. "
+                    + "Please try again in a few minutes.");
+        } catch (RuntimeException e) {
+            LOG.error("Unexpected error while saving loan application", e);
+            addActionError("Something went wrong while saving the application. Please try again.");
+        }
+        return INPUT;
     }
 
     public String getApplicantName() {
