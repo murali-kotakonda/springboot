@@ -11,5 +11,20 @@
         <action name="home" class="homeAction">
             <result name="success">/WEB-INF/views/home.jsp</result>
         </action>
+
+        <action name="saveApplication" class="newApplicationAction">
+            <result name="input">/WEB-INF/views/apply.jsp</result>
+            <result name="success" type="redirectAction">
+                <param name="actionName">application</param>
+                <param name="id">${savedId}</param>
+            </result>
+        </action>
+
+        <action name="application" class="showApplicationAction">
+            <result name="success">/WEB-INF/views/application.jsp</result>
+            <result name="notFound" type="httpheader">
+                <param name="status">404</param>
+            </result>
+        </action>
     </package>
 </struts>
