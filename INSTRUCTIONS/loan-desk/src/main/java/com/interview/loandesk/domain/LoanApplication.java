@@ -1,22 +1,38 @@
 package com.interview.loandesk.domain;
 
-import java.util.Date;
+import java.math.BigDecimal;
+import java.time.Instant;
+import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.Table;
 
 @Entity
+@Table(name = "loan_application")
 public class LoanApplication {
+
+    public static final String STATUS_NEW = "NEW";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
-    public String applicantName;
-    public double amount;
-    public Integer termMonths;
-    public String status;
-    public Date createdAt;
+    private Long id;
+
+    @Column(name = "applicant_name", length = 100)
+    private String applicantName;
+
+    @Column(name = "amount", precision = 12, scale = 2)
+    private BigDecimal amount;
+
+    @Column(name = "term_months")
+    private Integer termMonths;
+
+    @Column(name = "status", length = 20)
+    private String status;
+
+    @Column(name = "created_at")
+    private Instant createdAt;
 
     public Long getId() {
         return id;
@@ -34,11 +50,11 @@ public class LoanApplication {
         this.applicantName = applicantName;
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 
@@ -58,11 +74,11 @@ public class LoanApplication {
         this.status = status;
     }
 
-    public Date getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(Date createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 }
