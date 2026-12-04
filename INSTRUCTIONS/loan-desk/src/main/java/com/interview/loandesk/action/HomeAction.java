@@ -1,28 +1,33 @@
 package com.interview.loandesk.action;
 
+import com.interview.eventlogging.EventLogger;
 import com.interview.loandesk.domain.LoanApplication;
 import com.interview.loandesk.service.LoanService;
-import com.opensymphony.xwork2.ActionSupport;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.apache.struts2.ActionSupport;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+/** Lists and searches loan applications. */
 @Component
 @Scope("prototype")
 public class HomeAction extends ActionSupport {
 
-    private static final Logger LOG = LoggerFactory.getLogger(HomeAction.class);
+    private static final long serialVersionUID = 1L;
+    private static final String NOT_AVAILABLE = "N/A";
 
-    @Autowired
-    private LoanService loanService;
+    private final transient LoanService loanService;
+    private final transient EventLogger eventLogger;
 
     private String search;
-    private List<LoanApplication> applications = new ArrayList<>();
-    private int newCount;
+    private List<LoanApplication> applications = Collections.emptyList();
+    private long newCount;
+
+    public HomeAction(LoanService loanService, EventLogger eventLogger) {
+        this.eventLogger = eventLogger;
+        this.loanService = loanService;
+    }
 
     @Override
     public String execute() {
@@ -30,19 +35,20 @@ public class HomeAction extends ActionSupport {
             applications = loanService.find(search);
             newCount = loanService.countNew();
         } catch (RuntimeException e) {
-            LOG.error("Could not load loan applications", e);
-            applications = new ArrayList<>();
+            eventLogger.error("Could not load loan applications", ActionLogFields.of(null, e));
+            applications = Collections.emptyList();
             addActionError("We could not load the applications right now. Please try again in a few minutes.");
         }
         return SUCCESS;
     }
 
+    /** Total repayment for one row. A row with invalid stored data shows N/A instead of failing the page. */
     public String getTotalRepayment(LoanApplication application) {
         try {
-            return String.format("%.2f", loanService.totalRepayment(application));
+            return loanService.totalRepayment(application).toPlainString();
         } catch (RuntimeException e) {
-            LOG.warn("Could not calculate total repayment for application {}", application.getId(), e);
-            return "N/A";
+            eventLogger.warn("Could not calculate total repayment", ActionLogFields.of(application.getId(), e));
+            return NOT_AVAILABLE;
         }
     }
 
@@ -58,7 +64,7 @@ public class HomeAction extends ActionSupport {
         return applications;
     }
 
-    public int getNewCount() {
+    public long getNewCount() {
         return newCount;
     }
 }
