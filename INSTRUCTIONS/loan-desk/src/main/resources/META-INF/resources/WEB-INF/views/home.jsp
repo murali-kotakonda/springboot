@@ -18,6 +18,11 @@
 <body>
 <jsp:include page="/WEB-INF/views/menu.jsp"/>
 <h1>Loan applications</h1>
+<s:if test="hasActionErrors()">
+    <div style="background:#fdecea; border:1px solid #b00020; color:#7a0014; padding:0.6rem 1rem; margin-bottom:1rem;" role="alert">
+        <s:iterator value="actionErrors"><div><s:property/></div></s:iterator>
+    </div>
+</s:if>
 <s:form action="home" method="get" theme="simple">
     <s:textfield name="search"/>
     <s:submit value="Search"/>
