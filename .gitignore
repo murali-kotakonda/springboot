@@ -4,3 +4,16 @@ springbootDb/.idea/encodings.xml
 springbootDb/.idea/jarRepositories.xml
 springbootDb/.idea/misc.xml
 springbootDb/.idea/vcs.xml
+*.lock
+/INSTRUCTIONS/event-logging/.gradle
+/INSTRUCTIONS/event-logging/.gradle
+
+# Lock files
+*.lock
+
+# Gradle files
+.gradle/
+**/.gradle/
+*.lock
+/INSTRUCTIONS/event-logging/.gradle/
+
