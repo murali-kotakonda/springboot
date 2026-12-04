@@ -8,6 +8,14 @@
     <constant name="struts.devMode" value="true"/>
 
     <package name="loans" namespace="/" extends="struts-default">
+        <global-results>
+            <result name="error">/WEB-INF/views/error.jsp</result>
+        </global-results>
+
+        <global-exception-mappings>
+            <exception-mapping exception="java.lang.Exception" result="error"/>
+        </global-exception-mappings>
+
         <action name="home" class="homeAction">
             <result name="success">/WEB-INF/views/home.jsp</result>
         </action>
