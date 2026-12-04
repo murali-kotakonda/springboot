@@ -36,6 +36,7 @@
         <th>Months</th>
         <th>Status</th>
         <th>Total repayment</th>
+        <th>Risk</th>
     </tr>
     <%
         HomeAction home = (HomeAction) ActionContext.getContext().getActionInvocation().getAction();
@@ -49,6 +50,12 @@
         <td><%= row.getTermMonths() %></td>
         <td><%= HtmlUtils.htmlEscape(row.getStatus()) %></td>
         <td><%= home.getTotalRepayment(row) %></td>
+        <td>
+            <form action="riskCheck.action" method="post" style="margin:0">
+                <input type="hidden" name="id" value="<%= row.getId() %>"/>
+                <input type="submit" value="Check risk"/>
+            </form>
+        </td>
     </tr>
     <%
         }
